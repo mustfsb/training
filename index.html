@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Antrenman Takip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#09090b; --bg-card:#111113; --bg-hover:#1c1c1f; --bg-muted:#18181b;
+  --border:#27272a; --border-sub:#1f1f23;
+  --text:#fafafa; --text-muted:#71717a; --text-dim:#3f3f46;
+  --push:#3b82f6; --push-dim:rgba(59,130,246,.13);
+  --pull:#ef4444; --pull-dim:rgba(239,68,68,.13);
+  --green:#22c55e; --green-dim:rgba(34,197,94,.12);
+  --r:8px; --r-sm:5px;
+  --mono:'Geist Mono',monospace; --sans:'DM Sans',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+
+.app{max-width:1100px;margin:0 auto;padding:20px 16px 80px}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px}
+.brand-icon{width:30px;height:30px;border-radius:7px;flex-shrink:0;background:linear-gradient(135deg,var(--push) 0%,#8b5cf6 100%);display:flex;align-items:center;justify-content:center;font-size:13px}
+.brand-name{font-size:14px;font-weight:700;letter-spacing:-.3px}
+.brand-sub{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:.5px}
+.topbar-right{display:flex;align-items:center;gap:7px}
+.date-nav{display:flex;align-items:center;gap:4px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:5px 7px}
+.date-nav button{background:transparent;border:none;color:var(--text-muted);cursor:pointer;width:26px;height:26px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:15px;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.date-nav button:hover{background:var(--bg-hover);color:var(--text)}
+.date-nav button:active{transform:scale(.92)}
+.date-nav button:disabled{opacity:.28;cursor:default}
+.date-display{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--text);min-width:120px;text-align:center;cursor:pointer;padding:4px 6px;border-radius:var(--r-sm);transition:background .15s;white-space:nowrap}
+.date-display:hover{background:var(--bg-hover)}
+.today-btn{font-family:var(--mono);font-size:10px;font-weight:600;background:transparent;border:1px solid var(--border);color:var(--text-muted);cursor:pointer;padding:5px 10px;border-radius:var(--r-sm);transition:all .15s;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+.today-btn:hover{border-color:var(--push);color:var(--push)}
+.today-btn:active{transform:scale(.95)}
+
+/* STATS */
+.stats{display:flex;gap:8px;margin-bottom:18px}
+.stat{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;flex:1}
+.stat-label{font-family:var(--mono);font-size:8.5px;font-weight:600;color:var(--text-muted);letter-spacing:.9px;text-transform:uppercase;margin-bottom:3px}
+.stat-value{font-family:var(--mono);font-size:20px;font-weight:700;line-height:1}
+.stat-sub{font-size:10px;color:var(--text-muted);margin-top:2px}
+
+/* SELECTOR */
+.day-selector{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:18px}
+.day-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 6px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg-card);color:var(--text-muted);font-family:var(--sans);font-size:11px;font-weight:600;cursor:pointer;transition:all .18s;text-align:center;line-height:1.3;-webkit-tap-highlight-color:transparent;min-height:52px}
+.day-btn:hover{border-color:var(--text-dim);color:var(--text);background:var(--bg-hover)}
+.day-btn:active{transform:scale(.97)}
+.day-btn.active-push{background:var(--push-dim);border-color:var(--push);color:var(--push)}
+.day-btn.active-pull{background:var(--pull-dim);border-color:var(--pull);color:var(--pull)}
+.day-btn.done-push,.day-btn.done-pull{background:var(--green-dim);border-color:var(--green);color:var(--green)}
+.day-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.push-dot{background:var(--push)}.pull-dot{background:var(--pull)}.done-dot{background:var(--green)}
+.day-top{display:flex;align-items:center;gap:5px}
+.day-prog{font-family:var(--mono);font-size:9px;opacity:.7}
+
+/* BANNER */
+.banner{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--bg-muted);border:1px solid var(--border);border-radius:var(--r);margin-bottom:14px;font-size:12px;color:var(--text-muted)}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* CARD */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.card.push{border-top:2px solid var(--push)}.card.pull{border-top:2px solid var(--pull)}
+.card-head{padding:11px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border-sub)}
+.card-label{font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:.9px;text-transform:uppercase}
+.push .card-label{color:var(--push)}.pull .card-label{color:var(--pull)}
+.pill{font-family:var(--mono);font-size:9.5px;font-weight:600;padding:2px 8px;border-radius:20px;transition:all .2s}
+.push .pill{background:var(--push-dim);color:var(--push)}.pull .pill{background:var(--pull-dim);color:var(--pull)}
+.pill.done{background:var(--green-dim);color:var(--green)}
+.pbar{height:2px;background:var(--border)}.pbar-fill{height:100%;transition:width .35s cubic-bezier(.4,0,.2,1);border-radius:1px}
+.push .pbar-fill{background:var(--push)}.pull .pbar-fill{background:var(--pull)}.pbar-fill.done{background:var(--green)}
+
+/* TABLE HEADER - desktop: 6 col, mobile: 4 col */
+.th{display:grid;grid-template-columns:24px 1fr 32px 46px 64px 50px;padding:0 14px;height:26px;align-items:center;background:var(--bg-muted);border-bottom:1px solid var(--border)}
+.th span{font-family:var(--mono);font-size:8.5px;font-weight:600;color:var(--text-dim);letter-spacing:.7px;text-transform:uppercase;text-align:center}
+.th span:nth-child(2){text-align:left}
+
+/* EXERCISE ROW */
+.ex{display:grid;grid-template-columns:24px 1fr 32px 46px 64px 50px;align-items:center;padding:0 14px;min-height:38px;border-bottom:1px solid var(--border-sub);transition:background .1s;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.ex:last-child{border-bottom:none}
+.ex:hover{background:var(--bg-hover)}.ex:active{background:var(--bg-hover)}
+.ex.checked{background:rgba(34,197,94,.04)}
+.check{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0;pointer-events:none}
+.ex.checked .check{background:var(--green);border-color:var(--green)}
+.check svg{display:none}.ex.checked .check svg{display:block}
+.ex-name{font-size:11.5px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px;transition:color .15s;line-height:1.3}
+.ex.checked .ex-name{color:var(--text-muted);text-decoration:line-through;text-decoration-color:var(--text-dim)}
+.ex-meta{font-family:var(--mono);font-size:9.5px;color:var(--text-muted);text-align:center}
+.ex-tag{display:inline-block;font-family:var(--mono);font-size:8.5px;font-weight:600;padding:2px 5px;border-radius:3px;text-align:center;white-space:nowrap}
+.push .ex-tag{background:var(--push-dim);color:var(--push)}.pull .ex-tag{background:var(--pull-dim);color:var(--pull)}
+.ex.checked .ex-tag{background:var(--green-dim);color:var(--green)}
+
+/* EMPTY */
+.empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px 20px;gap:10px;color:var(--text-muted)}
+.empty .ico{font-size:36px;margin-bottom:4px}.empty .t{font-size:13px;font-weight:600;color:var(--text)}.empty .s{font-size:11px}
+
+/* CALENDAR */
+.cal-ov{display:none;position:fixed;inset:0;z-index:199}.cal-ov.open{display:block}
+.cal{display:none;position:fixed;z-index:200;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.7);min-width:252px}.cal.open{display:block}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head span{font-family:var(--mono);font-size:11.5px;font-weight:600}
+.cal-head button{background:transparent;border:none;color:var(--text-muted);cursor:pointer;width:26px;height:26px;border-radius:var(--r-sm);font-size:15px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.cal-head button:hover{background:var(--bg-hover);color:var(--text)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal-dn{font-family:var(--mono);font-size:8px;color:var(--text-dim);padding:3px 0;font-weight:700;letter-spacing:.3px}
+.cal-d{font-family:var(--mono);font-size:10.5px;width:30px;height:30px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-muted);transition:all .12s;position:relative;margin:0 auto;-webkit-tap-highlight-color:transparent}
+.cal-d:hover{background:var(--bg-hover);color:var(--text)}
+.cal-d.today{background:var(--bg-hover);color:var(--text);font-weight:700}
+.cal-d.sel{background:var(--push);color:#fff;font-weight:700}
+.cal-d.has::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--green)}
+.cal-d.empty{pointer-events:none;opacity:0}.cal-d.future{opacity:.25;pointer-events:none}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);opacity:0;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:10px 16px;font-size:12px;font-weight:500;color:var(--text);box-shadow:0 10px 40px rgba(0,0,0,.6);z-index:300;display:flex;align-items:center;gap:8px;transition:all .25s cubic-bezier(.4,0,.2,1);pointer-events:none;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* ═══ TABLET ≤768 ═══ */
+@media(max-width:768px){
+  .app{padding:14px 12px 80px}
+  .topbar{margin-bottom:14px}
+  .grid{grid-template-columns:1fr}
+  .stats{gap:6px}
+  .stat{padding:8px 10px}
+  .stat-value{font-size:18px}
+}
+
+/* ═══ MOBILE ≤540 ═══ */
+@media(max-width:540px){
+  .app{padding:12px 10px 70px}
+  .brand-sub{display:none}
+  .topbar{gap:8px;margin-bottom:12px}
+  .date-display{min-width:88px;font-size:10px}
+
+  /* 2-col selector on mobile */
+  .day-selector{grid-template-columns:1fr 1fr;gap:5px}
+  .day-btn{font-size:10.5px;padding:9px 6px;min-height:48px}
+
+  .stats{gap:5px}
+  .stat{padding:8px 9px}
+  .stat-value{font-size:16px}
+  .stat-label{font-size:8px}
+  .stat-sub{font-size:9px}
+
+  /* Hide Set + Rest columns on mobile */
+  .th{grid-template-columns:22px 1fr 46px 60px;padding:0 12px}
+  .th .col-set,.th .col-rest{display:none}
+  .ex{grid-template-columns:22px 1fr 46px 60px;padding:0 12px;min-height:42px}
+  .ex .col-set,.ex .col-rest{display:none}
+  .ex-name{font-size:11px}
+  .ex-tag{font-size:8px;padding:2px 4px}
+  .ex-meta{font-size:9px}
+  .card-head{padding:9px 12px}
+}
+
+/* ═══ TINY ≤360 ═══ */
+@media(max-width:360px){
+  .topbar-right{width:100%}
+  .date-nav{flex:1}
+  .date-display{flex:1;min-width:0}
+  .brand-name{font-size:13px}
+  .ex-name{font-size:10.5px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🏋️</div>
+      <div>
+        <div class="brand-name">Antrenman Takip</div>
+        <div class="brand-sub">İtiş / Çekiş — A &amp; B</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="date-nav">
+        <button id="prevDay">‹</button>
+        <div class="date-display" id="dateDisplay" onclick="toggleCal(event)"></div>
+        <button id="nextDay">›</button>
+      </div>
+      <button class="today-btn" onclick="goToday()">BUGÜN</button>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div class="banner" id="banner" style="display:none"></div>
+  <div class="day-selector" id="daySelector"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="cal-ov" id="calOv" onclick="closeCal()"></div>
+<div class="cal" id="calPop">
+  <div class="cal-head">
+    <button onclick="calNav(-1)">‹</button>
+    <span id="calLabel"></span>
+    <button onclick="calNav(1)">›</button>
+  </div>
+  <div class="cal-grid" id="calGrid"></div>
+</div>
+
+<div class="toast" id="toast">
+  <span class="toast-dot"></span>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+const W={
+  'itish-a':{label:'İtiş Günü A',type:'push',exercises:[
+    {name:'Incline Smith Machine Press',      sets:'3',reps:'4–6',  rir:'1–2 RIR',rest:'3–4 dk'},
+    {name:'Flat Machine Chest Press',         sets:'3',reps:'8–10', rir:'0 RIR',  rest:'2 dk'},
+    {name:'Pec Deck Fly',                     sets:'2',reps:'10–12',rir:'0 RIR',  rest:'90 sn'},
+    {name:'Cable Triceps Pushdown',           sets:'3',reps:'6–8',  rir:'1 RIR',  rest:'2 dk'},
+    {name:'One Hand Cable Triceps',           sets:'3',reps:'10–15',rir:'0 RIR',  rest:'90 sn'},
+    {name:'Cable Lateral Raise',              sets:'3',reps:'12–15',rir:'0 RIR',  rest:'90 sn'},
+  ]},
+  'cekis-a':{label:'Çekiş Günü A',type:'pull',exercises:[
+    {name:'Lat Pulldown',                     sets:'3',reps:'4–6',  rir:'1–2 RIR',rest:'3–4 dk'},
+    {name:'Seated Cable Row (Nötral)',        sets:'3',reps:'8–10', rir:'0–1 RIR',rest:'2 dk'},
+    {name:'Straight-Arm Cable Pullover',      sets:'2',reps:'12–15',rir:'0 RIR',  rest:'90 sn'},
+    {name:'Reverse Machine Fly',              sets:'3',reps:'12–15',rir:'0 RIR',  rest:'90 sn'},
+    {name:'Barbell Biceps Curl',              sets:'3',reps:'6–8',  rir:'1 RIR',  rest:'2 dk'},
+    {name:'Bayesian Curl',                    sets:'2',reps:'10–12',rir:'0 RIR',  rest:'90 sn'},
+  ]},
+  'itish-b':{label:'İtiş Günü B',type:'push',exercises:[
+    {name:'Barbell Bench Press / Flat DB Press',sets:'3',reps:'4–6',  rir:'1–2 RIR',rest:'3–4 dk'},
+    {name:'Ağırlıklı Paralel Bar Dips',         sets:'3',reps:'8–10', rir:'0–1 RIR',rest:'2 dk'},
+    {name:'Pec Deck Fly',                        sets:'2',reps:'12–15',rir:'0 RIR',  rest:'90 sn'},
+    {name:'Dumbbell Lateral Raise',              sets:'3',reps:'10–15',rir:'0 RIR',  rest:'90 sn'},
+    {name:'V-Bar Triceps Pushdown',              sets:'3',reps:'8–12', rir:'0 RIR',  rest:'90 sn'},
+    {name:'Lying Triceps Extension (Skull)',     sets:'2',reps:'10–12',rir:'0 RIR',  rest:'90 sn'},
+  ]},
+  'cekis-b':{label:'Çekiş Günü B',type:'pull',exercises:[
+    {name:'Chest-Supported T-Bar / Barbell Row',sets:'3',reps:'4–6',  rir:'1–2 RIR',rest:'3–4 dk'},
+    {name:'Single-Arm Cable Pulldown',           sets:'3',reps:'8–10', rir:'0 RIR',  rest:'2 dk'},
+    {name:'Seated Row (Geniş Tutuş)',            sets:'3',reps:'12–15',rir:'0 RIR',  rest:'90 sn'},
+    {name:'Cable Face Pulls',                    sets:'3',reps:'12–15',rir:'0–1 RIR',rest:'90 sn'},
+    {name:'Incline Dumbbell Biceps Curl',        sets:'3',reps:'10–12',rir:'0 RIR',  rest:'90 sn'},
+    {name:'Dumbbell Hammer Curls',               sets:'2',reps:'10–12',rir:'0 RIR',  rest:'90 sn'},
+  ]}
+};
+const KEYS=['itish-a','cekis-a','itish-b','cekis-b'];
+const TR_D=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const TR_DF=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const TR_M=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+const ds=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+let cur=ds(new Date());
+let calV=new Date();
+const td=()=>ds(new Date());
+const getLog=()=>{try{return JSON.parse(localStorage.getItem('atlog')||'{}')}catch{return{}}};
+const saveLog=l=>localStorage.setItem('atlog',JSON.stringify(l));
+const getDay=d=>{const l=getLog();return l[d]||{workout:null,checked:{}}};
+const setDay=(d,v)=>{const l=getLog();l[d]=v;saveLog(l)};
+
+function render(){rDate();rStats();rBanner();rSel();rGrid()}
+
+function rDate(){
+  const[y,m,d]=cur.split('-').map(Number);
+  const dt=new Date(y,m-1,d);
+  const isTd=cur===td();
+  const narrow=window.innerWidth<=400;
+  document.getElementById('dateDisplay').textContent=narrow
+    ?`${d} ${TR_M[m-1].slice(0,3)} ${y}`
+    :`${TR_DF[dt.getDay()]}, ${d} ${TR_M[m-1]}${isTd?' · Bugün':''}`;
+  document.getElementById('nextDay').disabled=cur>=td();
+}
+
+function rStats(){
+  const log=getLog();
+  const dates=Object.keys(log).filter(k=>log[k].workout);
+  let totalEx=0;
+  dates.forEach(d=>{const w=log[d];if(w.checked)totalEx+=Object.values(w.checked).filter(Boolean).length});
+  let streak=0,chk=new Date();
+  while(true){const s=ds(chk);if(log[s]&&log[s].workout){streak++;chk.setDate(chk.getDate()-1)}else break}
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="stat-label">Antrenman</div><div class="stat-value">${dates.length}</div><div class="stat-sub">toplam gün</div></div>
+    <div class="stat"><div class="stat-label">Egzersiz</div><div class="stat-value">${totalEx}</div><div class="stat-sub">tamamlandı</div></div>
+    <div class="stat"><div class="stat-label">Seri</div><div class="stat-value" style="color:${streak>0?'var(--green)':'var(--text-muted)'}">${streak}</div><div class="stat-sub">ardışık gün</div></div>`;
+}
+
+function rBanner(){
+  const dd=getDay(cur),b=document.getElementById('banner'),isPast=cur<td();
+  if(isPast&&!dd.workout){b.style.display='flex';b.innerHTML='<span>📅</span> Bu tarihte antrenman kaydedilmemiş.'}
+  else if(isPast&&dd.workout){b.style.display='flex';b.innerHTML='<span>👀</span> Geçmiş antrenman — sadece görüntüleniyor.'}
+  else b.style.display='none';
+}
+
+function rSel(){
+  const dd=getDay(cur);
+  document.getElementById('daySelector').innerHTML=KEYS.map(key=>{
+    const wk=W[key],isAct=dd.workout===key,ck=dd.checked||{};
+    const done=wk.exercises.filter((_,i)=>ck[`${key}-${i}`]).length,total=wk.exercises.length;
+    const isDone=done===total;
+    let cls='day-btn';
+    if(isAct&&isDone)cls+=` done-${wk.type}`;else if(isAct)cls+=` active-${wk.type}`;
+    const dot=isAct&&isDone?'day-dot done-dot':`day-dot ${wk.type}-dot`;
+    const prog=isAct?`<span class="day-prog">${done}/${total}</span>`:'';
+    return `<button class="${cls}" onclick="selW('${key}')"><div class="day-top"><span class="${dot}"></span>${wk.label}</div>${prog}</button>`;
+  }).join('');
+}
+
+function rGrid(){
+  const dd=getDay(cur),activeKey=dd.workout,isPast=cur<td();
+  if(!activeKey){
+    document.getElementById('grid').innerHTML=`<div class="empty"><div class="ico">🏋️</div><div class="t">Hangi antrenmanı yapıyorsun?</div><div class="s">Yukarıdan bir program seç</div></div>`;
+    return;
+  }
+  const ck=dd.checked||{};
+  const isMobile=window.innerWidth<=540;
+  document.getElementById('grid').innerHTML=KEYS.map(key=>{
+    const wk=W[key],isAct=key===activeKey;
+    const done=wk.exercises.filter((_,i)=>ck[`${key}-${i}`]).length,total=wk.exercises.length;
+    const pct=total?Math.round(done/total*100):0,complete=done===total;
+    const thRow=isMobile
+      ?`<div class="th"><span></span><span>Egzersiz</span><span class="col-set" style="display:none">Set</span><span>Tekrar</span><span>RIR</span><span class="col-rest" style="display:none">Dinlenme</span></div>`
+      :`<div class="th"><span></span><span>Egzersiz</span><span>Set</span><span>Tekrar</span><span>RIR</span><span>Dinlenme</span></div>`;
+    const rows=wk.exercises.map((ex,i)=>{
+      const chk=ck[`${key}-${i}`]?'checked':'';
+      const click=isAct&&!isPast?`onclick="togEx('${key}',${i})"`:' ';
+      const op=!isAct?'opacity:.3':'';const cur2=!isAct||isPast?'cursor:default':'';
+      const setCol=isMobile?`<div class="col-set ex-meta" style="display:none">${ex.sets}</div>`:`<div class="ex-meta">${ex.sets}</div>`;
+      const restCol=isMobile?`<div class="col-rest ex-meta" style="display:none">${ex.rest}</div>`:`<div class="ex-meta">${ex.rest}</div>`;
+      return `<div class="ex ${chk}" ${click} style="${op};${cur2}">
+        <div class="check"><svg width="9" height="7" viewBox="0 0 9 7" fill="none"><path d="M1 3.5L3.5 6L8 1" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="ex-name">${ex.name}</div>
+        ${setCol}
+        <div class="ex-meta">${ex.reps}</div>
+        <div><span class="ex-tag">${ex.rir}</span></div>
+        ${restCol}
+      </div>`;
+    }).join('');
+    return `<div class="card ${wk.type}" style="${!isAct?'opacity:.4':''}">
+      <div class="card-head"><span class="card-label">${wk.label}</span><span class="pill ${complete?'done':''}">${done}/${total}</span></div>
+      <div class="pbar"><div class="pbar-fill ${complete?'done':''}" style="width:${pct}%"></div></div>
+      ${thRow}${rows}
+    </div>`;
+  }).join('');
+}
+
+function selW(key){
+  if(cur>td())return;
+  const d=getDay(cur);if(d.workout===key)return;
+  d.workout=key;if(!d.checked)d.checked={};
+  setDay(cur,d);render();toast(`${W[key].label} seçildi`);
+}
+function togEx(key,idx){
+  if(cur>td())return;
+  const d=getDay(cur);if(!d.checked)d.checked={};
+  const k=`${key}-${idx}`;d.checked[k]=!d.checked[k];setDay(cur,d);
+  if(W[key].exercises.every((_,i)=>d.checked[`${key}-${i}`])&&d.checked[k])toast(`${W[key].label} tamamlandı! 🎉`);
+  render();
+}
+document.getElementById('prevDay').onclick=()=>{const d=new Date(cur);d.setDate(d.getDate()-1);cur=ds(d);render()};
+document.getElementById('nextDay').onclick=()=>{if(cur>=td())return;const d=new Date(cur);d.setDate(d.getDate()+1);cur=ds(d);render()};
+function goToday(){cur=td();render()}
+
+// Calendar
+function toggleCal(e){
+  const pop=document.getElementById('calPop'),ov=document.getElementById('calOv');
+  if(pop.classList.contains('open')){closeCal();return}
+  calV=new Date(cur);rCal();
+  const rect=e.target.getBoundingClientRect();
+  let top=rect.bottom+window.scrollY+6,left=rect.left+window.scrollX-80,pw=252;
+  if(left+pw>window.innerWidth-8)left=window.innerWidth-pw-8;
+  if(left<8)left=8;
+  pop.style.top=top+'px';pop.style.left=left+'px';
+  pop.classList.add('open');ov.classList.add('open');
+}
+function closeCal(){document.getElementById('calPop').classList.remove('open');document.getElementById('calOv').classList.remove('open')}
+function calNav(d){calV.setMonth(calV.getMonth()+d);rCal()}
+function rCal(){
+  const log=getLog(),y=calV.getFullYear(),m=calV.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),t=td();
+  document.getElementById('calLabel').textContent=`${TR_M[m]} ${y}`;
+  let h=TR_D.map(d=>`<div class="cal-dn">${d}</div>`).join('');
+  for(let i=0;i<first;i++)h+=`<div class="cal-d empty"></div>`;
+  for(let d=1;d<=days;d++){
+    const s=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    let c='cal-d';
+    if(s===t)c+=' today';if(s===cur)c+=' sel';
+    if(log[s]&&log[s].workout)c+=' has';if(s>t)c+=' future';
+    h+=`<div class="${c}" onclick="calSel('${s}')">${d}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML=h;
+}
+function calSel(date){cur=date;closeCal();render()}
+
+// Toast
+let tt;
+function toast(msg){const el=document.getElementById('toast');document.getElementById('toastMsg').textContent=msg;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2200)}
+
+render();
+window.addEventListener('resize',()=>render());
+</script>
+</body>
+</html>
